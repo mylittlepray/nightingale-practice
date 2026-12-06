@@ -768,5 +768,19 @@
   "updates.useInstallFlow.restartFailed": "Échec du redémarrage : {{value1}}",
   "updates.useInstallFlow.updateFailed": "Échec de la mise à jour : {{value1}}",
   "playback.hud.monitor": "Retour micro",
-  "playback.hud.settings": "Réglages"
+  "playback.hud.settings": "Réglages",
+  "playback.practice.perfect": "Parfait",
+  "playback.practice.good": "Juste",
+  "playback.practice.higher": "↑ Chanter plus haut",
+  "playback.practice.lower": "↓ Chanter plus bas",
+  "playback.practice.octaveUp": "octave(s) au-dessus",
+  "playback.practice.octaveDown": "octave(s) en dessous",
+  "playback.practice.loop": "Boucle de phrase",
+  "playback.practice.setA": "Placer le début de la boucle ici",
+  "playback.practice.setB": "Placer la fin au moins 0,6 seconde après A",
+  "playback.practice.clearLoop": "Effacer",
+  "playback.practice.guide": "Voix guide",
+  "playback.practice.micOff": "Micro coupé",
+  "playback.practice.micWaiting": "En attente du micro",
+  "playback.practice.noGuide": "Isoler le chant pour une meilleure référence"
 }

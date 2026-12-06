@@ -31,9 +31,9 @@ function ShaderBranch({
   if (id === PITCH_GUIDE_SHADER_ID) {
     return (
       <PitchGuideBackground
-        shaderIndex={shaderIndex}
+        visual={{ shaderIndex, reactiveRef }}
         isPlaying={isPlaying}
-        reactiveRef={reactiveRef}
+        onReady={ready}
       />
     );
   }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { MicReactiveRef } from '@/features/microphone/hooks/use-mic-reactive';
-import { useBackgroundLifecycle } from '@/features/playback/components/background-lifecycle-context';
 import {
   buildPitchGuideTrack,
   renderPitchGuide,
@@ -9,15 +8,16 @@ import {
   type PitchGuidePlayer,
   type PitchGuideTrack,
 } from '@/features/playback/components/pitch-guide-canvas';
-import type { PitchSeries } from '@/features/playback/lib/pitch/state';
+import { practiceFeedback, practiceTarget } from '@/features/playback/lib/pitch/practice-feedback';
+import { freqToSemitone, type PitchSeries } from '@/features/playback/lib/pitch/state';
 import { usePlaybackMicState } from '@/features/playback/providers/playback-mic-context';
+import { t, useTranslation } from '@/i18n';
 import { playerColorOption } from '@/shared/player-colors';
 
 import { ShaderVisualizer } from './shader-visualizer';
 
-type PitchGuideBackgroundProps = {
+type PitchGuideVisual = {
   shaderIndex: number;
-  isPlaying: boolean;
   reactiveRef: MicReactiveRef;
 };
 
@@ -55,12 +55,22 @@ function useWindowSize(): { width: number; height: number } {
 }
 
 export function PitchGuideBackground({
-  shaderIndex,
+  visual,
   isPlaying,
-  reactiveRef,
-}: PitchGuideBackgroundProps) {
-  const { ready } = useBackgroundLifecycle();
+  onReady,
+  practice = false,
+}: {
+  visual?: PitchGuideVisual;
+  isPlaying: boolean;
+  onReady?: () => void;
+  practice?: boolean;
+}) {
   const { multiplayer, players, series } = usePlaybackMicState();
+  useEffect(() => {
+    if (!visual) {
+      onReady?.();
+    }
+  }, [onReady, visual]);
   const lanesCanvasRef = useRef<HTMLCanvasElement>(null);
   const guideCanvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<PitchGuideFrame | null>(null);
@@ -118,6 +128,7 @@ export function PitchGuideBackground({
           height: frame.height,
           track: frame.track,
           series: advanceSeries(frame.series, elapsed),
+          practice,
           players: frame.players.map((player) => ({
             series: advanceSeries(player.series, elapsed),
             color: player.color,
@@ -131,17 +142,19 @@ export function PitchGuideBackground({
 
     animationFrame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animationFrame);
-  }, []);
+  }, [practice]);
 
   return (
     <div className="fixed inset-0">
-      <ShaderVisualizer
-        shaderIndex={shaderIndex}
-        isPlaying={isPlaying}
-        reactiveRef={reactiveRef}
-        className="absolute inset-0"
-        onReady={ready}
-      />
+      {visual && (
+        <ShaderVisualizer
+          shaderIndex={visual.shaderIndex}
+          isPlaying={isPlaying}
+          reactiveRef={visual.reactiveRef}
+          className="absolute inset-0"
+          onReady={onReady}
+        />
+      )}
       <canvas
         ref={lanesCanvasRef}
         className="pointer-events-none absolute inset-0 block"
@@ -152,6 +165,63 @@ export function PitchGuideBackground({
         className="pointer-events-none absolute inset-0 block"
         aria-hidden
       />
+      <PracticeHint enabled={practice && isPlaying} track={guideTrack} series={series} />
     </div>
+  );
+}
+
+function PracticeHint({
+  enabled,
+  track,
+  series,
+}: {
+  enabled: boolean;
+  track: PitchGuideTrack;
+  series: PitchSeries;
+}) {
+  useTranslation();
+  const { micReady } = usePlaybackMicState();
+  const detected = series.userPitches.at(-1);
+  if (
+    !enabled ||
+    !micReady ||
+    typeof series.refPitches.at(-1) !== 'number' ||
+    typeof detected !== 'number'
+  ) {
+    return null;
+  }
+  const nowReference = series.referenceTime - (series.currentTime - (series.times.at(-1) ?? 0));
+  const target = practiceTarget(track.notes, nowReference);
+  if (!target) {
+    return null;
+  }
+  const feedback = practiceFeedback(target.semitone, freqToSemitone(detected));
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[11%] z-10 flex min-h-10 justify-center">
+      <div
+        className={
+          feedback.inTune
+            ? 'rounded-full bg-emerald-950 px-4 py-2 font-semibold text-emerald-300'
+            : 'rounded-full bg-amber-950 px-4 py-2 font-semibold text-amber-200'
+        }
+      >
+        {t(`playback.practice.${feedback.kind}`)} · {feedback.cents > 0 ? '+' : ''}
+        {feedback.cents} ¢
+        <OctaveHint octave={feedback.inTune ? feedback.octave : 0} />
+      </div>
+    </div>
+  );
+}
+
+function OctaveHint({ octave }: { octave: number }) {
+  if (octave === 0) {
+    return null;
+  }
+  return (
+    <>
+      {' '}
+      · {Math.abs(octave)}{' '}
+      {t(octave > 0 ? 'playback.practice.octaveUp' : 'playback.practice.octaveDown')}
+    </>
   );
 }

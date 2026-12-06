@@ -768,5 +768,19 @@
   "updates.useInstallFlow.restartFailed": "重启失败：{{value1}}",
   "updates.useInstallFlow.updateFailed": "更新失败：{{value1}}",
   "playback.hud.monitor": "监听",
-  "playback.hud.settings": "设置"
+  "playback.hud.settings": "设置",
+  "playback.practice.perfect": "完美",
+  "playback.practice.good": "音准正确",
+  "playback.practice.higher": "↑ 唱高一点",
+  "playback.practice.lower": "↓ 唱低一点",
+  "playback.practice.octaveUp": "个八度（偏高）",
+  "playback.practice.octaveDown": "个八度（偏低）",
+  "playback.practice.loop": "乐句循环",
+  "playback.practice.setA": "在这里设定循环起点",
+  "playback.practice.setB": "终点至少在 A 之后 0.6 秒",
+  "playback.practice.clearLoop": "清除",
+  "playback.practice.guide": "引导人声",
+  "playback.practice.micOff": "麦克风关闭",
+  "playback.practice.micWaiting": "正在等待麦克风",
+  "playback.practice.noGuide": "分离人声以获得更准确的参考"
 }

@@ -768,5 +768,19 @@
   "updates.useInstallFlow.restartFailed": "Neustart fehlgeschlagen: {{value1}}",
   "updates.useInstallFlow.updateFailed": "Update fehlgeschlagen: {{value1}}",
   "playback.hud.monitor": "Monitoring",
-  "playback.hud.settings": "Einstellungen"
+  "playback.hud.settings": "Einstellungen",
+  "playback.practice.perfect": "Perfekt",
+  "playback.practice.good": "Getroffen",
+  "playback.practice.higher": "↑ Höher singen",
+  "playback.practice.lower": "↓ Tiefer singen",
+  "playback.practice.octaveUp": "Oktave(n) höher",
+  "playback.practice.octaveDown": "Oktave(n) tiefer",
+  "playback.practice.loop": "Phrasenschleife",
+  "playback.practice.setA": "Schleifenstart hier setzen",
+  "playback.practice.setB": "Ende mindestens 0,6 Sekunden nach A setzen",
+  "playback.practice.clearLoop": "Löschen",
+  "playback.practice.guide": "Führungsstimme",
+  "playback.practice.micOff": "Mikrofon aus",
+  "playback.practice.micWaiting": "Warte auf Mikrofon",
+  "playback.practice.noGuide": "Gesang für eine bessere Referenz trennen"
 }

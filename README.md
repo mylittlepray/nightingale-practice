@@ -27,6 +27,27 @@
 
 Nightingale turns music you already have into karaoke. It can separate lead vocals, find or produce word-timed lyrics, and play tracks with synchronized highlighting, pitch scoring, key and tempo controls, multiplayer, and dynamic backgrounds. Use the native desktop app on Linux, macOS, or Windows, or run the same experience as a self-hosted web app.
 
+## Pitch practice in this fork
+
+Open an analyzed song directly from the library to start solo practice. The note
+graph is the main view: blue bars show inferred target notes, and your trace
+turns green when you are within 25 cents. Within 10 cents is **Perfect**. A
+matching note in another octave also counts, with the octave offset displayed.
+The arrows tell you which way to adjust. The signed cents value is the remaining
+difference after accounting for that octave offset. Queue and multiplayer sessions
+keep the upstream playback layout.
+
+Use **A** to mark the start of a phrase and **B** at least 0.6 seconds later to
+repeat it. **Clear** disables the loop. The **Guide vocal** slider mixes the
+reference singer back in. Use headphones and calibrate microphone latency in
+Playback settings for the most reliable feedback. The target is estimated from
+audio and can be wrong around harmonies, slides, or vocal separation artifacts.
+
+For a Mac source build, use the development prerequisites below, then run
+`pnpm --dir client install --frozen-lockfile` and `cargo desktop dev` from the
+repository root. To check the feedback math independently (Node 22.18+), run
+`node --test tests/practice-feedback.test.mjs`.
+
 ## Highlights
 
 - **Bring your library** — scan local audio, video, and UltraStar files, or connect Plex, Jellyfin, or Navidrome. Existing provider and folder playlists appear as read-only navigation.

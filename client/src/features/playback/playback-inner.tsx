@@ -18,7 +18,9 @@ import { LoadingScreen } from '@/features/playback/components/loading-screen';
 import { LyricsDisplay } from '@/features/playback/components/lyrics-display';
 import { PauseOverlay } from '@/features/playback/components/pause-overlay';
 import { PitchGraph } from '@/features/playback/components/pitch-graph';
+import { PitchGuideBackground } from '@/features/playback/components/pitch-guide-background';
 import { PlaybackHud } from '@/features/playback/components/playback-hud';
+import { PracticeControls } from '@/features/playback/components/practice-controls';
 import {
   isPitchGuideTheme,
   isPixabayTheme,
@@ -45,7 +47,10 @@ import {
   usePlaybackTransportActions,
   usePlaybackTransportState,
 } from '@/features/playback/providers';
-import { usePlaybackStartupState } from '@/features/playback/providers/playback-startup-context';
+import {
+  usePlaybackStartupActions,
+  usePlaybackStartupState,
+} from '@/features/playback/providers/playback-startup-context';
 import { findCurrentSegment } from '@/features/playback/utils/lyrics-gap';
 import { t } from '@/i18n';
 import type { AppConfig } from '@/types/AppConfig';
@@ -71,6 +76,50 @@ function displaySettings(config: AppConfig | null) {
   };
 }
 
+function PlaybackBackdrop({
+  practice,
+  isPlaying,
+  paused,
+  ready,
+  theme,
+  series,
+  position,
+  scale,
+}: {
+  practice: boolean;
+  isPlaying: boolean;
+  paused: boolean;
+  ready: () => void;
+  theme: ReturnType<typeof usePlaybackThemeState>['theme'];
+  series: ReturnType<typeof usePlaybackMicState>['series'];
+  position: 'top' | 'bottom';
+  scale?: number | null;
+}) {
+  if (practice) {
+    return <PitchGuideBackground practice isPlaying={isPlaying && !paused} onReady={ready} />;
+  }
+  return (
+    <>
+      <Background />
+      {!isPitchGuideTheme(theme) && (
+        <PitchGraph series={series} position={position} scale={scale} />
+      )}
+    </>
+  );
+}
+
+function PracticePanel({
+  visible,
+  started,
+  resultOpen,
+}: {
+  visible: boolean;
+  started: boolean;
+  resultOpen: boolean;
+}) {
+  return visible && started && !resultOpen ? <PracticeControls /> : null;
+}
+
 function PlaybackLayout({
   song,
   config,
@@ -92,10 +141,17 @@ function PlaybackLayout({
   const { segments } = transcript;
   const transcriptActions = usePlaybackTranscriptActions();
   const { started } = usePlaybackStartupState();
+  const { markBackgroundReady } = usePlaybackStartupActions();
   const { theme, themes, videoFlavor } = usePlaybackThemeState();
   const themeActions = usePlaybackThemeActions();
   const mic = usePlaybackMicState();
   const micActions = usePlaybackMicActions();
+  const practice = !mic.multiplayer && !queuePlayback;
+  const activeThemeKey = themeKey(theme);
+  const practiceReady = useCallback(
+    () => markBackgroundReady(activeThemeKey),
+    [activeThemeKey, markBackgroundReady],
+  );
   const persistConfig = usePlaybackConfigPersist(config);
   const {
     lyricsVerticalPosition,
@@ -231,17 +287,24 @@ function PlaybackLayout({
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black" style={{ contain: 'strict' }}>
-      <Background />
+      <PlaybackBackdrop
+        practice={practice}
+        isPlaying={isPlaying}
+        paused={paused}
+        ready={practiceReady}
+        theme={theme}
+        series={mic.series}
+        position={hudPosition}
+        scale={pitchGraphScale}
+      />
       <PlaybackHud
         title={song.title}
         artist={song.artist}
         config={config}
         position={hudPosition}
+        hideScore={practice}
         windowControls={sessionWindowControls}
       />
-      {!isPitchGuideTheme(theme) && (
-        <PitchGraph series={mic.series} position={hudPosition} scale={pitchGraphScale} />
-      )}
       <LyricsDisplay
         segments={segments}
         verticalPosition={lyricsVerticalPosition}
@@ -250,6 +313,7 @@ function PlaybackLayout({
         romanizationMode={lyricsRomanizationMode}
       />
 
+      <PracticePanel visible={practice} started={started} resultOpen={result.open} />
       {!started && <LoadingScreen song={song} />}
 
       <PauseOverlay open={paused && !result.open} actions={actions} onCommand={runCommand} />

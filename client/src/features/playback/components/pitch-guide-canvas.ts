@@ -1,3 +1,4 @@
+import { practiceFeedback, practiceTarget } from '@/features/playback/lib/pitch/practice-feedback';
 import type { PitchSeries, ReferencePitchTrack } from '@/features/playback/lib/pitch/state';
 import { freqToSemitone } from '@/features/playback/lib/pitch/state';
 import type { Rgb } from '@/types/Rgb';
@@ -38,6 +39,7 @@ type RenderPitchGuideInput = {
   track: PitchGuideTrack;
   series: PitchSeries;
   players: PitchGuidePlayer[];
+  practice?: boolean;
 };
 
 type RenderPitchGuideLanesInput = Pick<
@@ -315,11 +317,43 @@ function drawTargetNotes(
   }
 }
 
+function trainingTrailPoint(notes: readonly PitchGuideNote[], series: PitchSeries, index: number) {
+  const hz = series.userPitches[index];
+  if (typeof series.refPitches[index] !== 'number' || typeof hz !== 'number') {
+    return null;
+  }
+  const target = practiceTarget(
+    notes,
+    series.times[index] - (series.currentTime - series.referenceTime),
+  );
+  if (!target) {
+    return null;
+  }
+  const sung = freqToSemitone(hz);
+  const feedback = practiceFeedback(target.semitone, sung);
+  return { semitone: sung - feedback.octave * 12, matches: feedback.inTune };
+}
+
+type TrailOptions = { baseColor: Rgb; practiceNotes?: PitchGuideNote[] };
+
+function trailStyle(
+  series: PitchSeries,
+  index: number,
+  displaySemitone: number,
+  { baseColor, practiceNotes }: TrailOptions,
+) {
+  const point = practiceNotes ? trainingTrailPoint(practiceNotes, series, index) : null;
+  const matches = practiceNotes
+    ? (point?.matches ?? false)
+    : (series.similarities[index] ?? 0) >= 0.85;
+  return { semitone: point?.semitone ?? displaySemitone, color: matches ? MATCH_COLOR : baseColor };
+}
+
 function drawPlayerTrail(
   ctx: CanvasRenderingContext2D,
   layout: GuideLayout,
   series: PitchSeries,
-  baseColor: Rgb,
+  options: TrailOptions,
 ): void {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -335,8 +369,8 @@ function drawPlayerTrail(
     }
 
     const x = timeToX(time - series.currentTime, layout);
-    const y = semitoneToY(displaySemitone, layout);
-    const color = (series.similarities[index] ?? 0) >= 0.85 ? MATCH_COLOR : baseColor;
+    const style = trailStyle(series, index, displaySemitone, options);
+    const y = semitoneToY(style.semitone, layout);
 
     if (!drawing) {
       ctx.beginPath();
@@ -345,7 +379,7 @@ function drawPlayerTrail(
     } else {
       ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = rgba(color, 0.92);
+    ctx.strokeStyle = rgba(style.color, 0.92);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -386,6 +420,7 @@ export function renderPitchGuide({
   track,
   series,
   players,
+  practice,
 }: RenderPitchGuideInput): void {
   const ctx = setupCanvas(canvas, width, height);
   if (!ctx) {
@@ -396,10 +431,13 @@ export function renderPitchGuide({
   drawTargetNotes(ctx, layout, track, series.referenceTime);
   if (players.length > 0) {
     for (const player of players) {
-      drawPlayerTrail(ctx, layout, player.series, player.color);
+      drawPlayerTrail(ctx, layout, player.series, { baseColor: player.color });
     }
   } else {
-    drawPlayerTrail(ctx, layout, series, SOLO_COLOR);
+    drawPlayerTrail(ctx, layout, series, {
+      baseColor: SOLO_COLOR,
+      practiceNotes: practice === true ? track.notes : undefined,
+    });
   }
   drawPlayhead(ctx, layout);
 }

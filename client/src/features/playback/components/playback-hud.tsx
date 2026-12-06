@@ -547,7 +547,39 @@ type PlaybackHudProps = {
   config: AppConfig | null;
   position?: PlaybackHudPosition;
   windowControls?: boolean;
+  hideScore?: boolean;
 };
+
+function HudScores({
+  hidden,
+  multiplayer,
+  players,
+  pitchScore,
+  flowClass,
+}: {
+  hidden: boolean;
+  multiplayer: boolean;
+  players: PlaybackPlayerMicState[];
+  pitchScore: number | null;
+  flowClass: string;
+}) {
+  if (hidden) {
+    return null;
+  }
+  return (
+    <div className={`flex ${flowClass}`}>
+      {multiplayer ? (
+        <MultiplayerScores players={players} />
+      ) : (
+        <div className="flex flex-col items-end gap-0.5">
+          <LiveStars score={pitchScore} />
+          <div className={scoreTextClass(pitchScore)}>{pitchScore ?? '--'}</div>
+        </div>
+      )}
+      <div className="my-1.5 hidden h-px w-full bg-white/20 sm:block" aria-hidden="true" />
+    </div>
+  );
+}
 
 function PlaybackHudImpl({
   title,
@@ -555,6 +587,7 @@ function PlaybackHudImpl({
   config,
   position = 'top',
   windowControls = false,
+  hideScore = false,
 }: PlaybackHudProps) {
   useTranslation();
   const { duration, guideAvailable, paused } = usePlaybackTransportState();
@@ -664,17 +697,13 @@ function PlaybackHudImpl({
         </div>
 
         <div className={`flex min-w-0 items-end ${rightHudFlowClass} ${rightHudOffset}`}>
-          <div className={`flex ${rightHudFlowClass}`}>
-            {multiplayer ? (
-              <MultiplayerScores players={players} />
-            ) : (
-              <div className="flex flex-col items-end gap-0.5">
-                <LiveStars score={pitchScore} />
-                <div className={scoreTextClass(pitchScore)}>{pitchScore ?? '--'}</div>
-              </div>
-            )}
-            <div className="my-1.5 hidden h-px w-full bg-white/20 sm:block" aria-hidden="true" />
-          </div>
+          <HudScores
+            hidden={hideScore}
+            multiplayer={multiplayer}
+            players={players}
+            pitchScore={pitchScore}
+            flowClass={rightHudFlowClass}
+          />
           <HudSettings config={config} showShortcuts={showShortcuts} />
           <div className="mt-2 flex w-[min(14rem,80vw)] flex-col gap-2 sm:hidden">
             <PlaybackVolumeControl config={config} showShortcuts={false} expanded />
